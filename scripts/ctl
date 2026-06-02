@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""
+Traffic Light Controller — CLI to control the Claude status widget.
+
+Usage:
+  ctl green      — Ready / working
+  ctl yellow     — Thinking / processing
+  ctl red        — Blocked / need attention
+  ctl thinking   — Pulsing yellow (deep work)
+  ctl off        — Turn all lights off
+  ctl status     — Check current state
+  ctl quit       — Close the widget
+"""
+
+import urllib.request
+import sys
+
+PORT = 19876
+
+
+def send(command):
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/{command}") as resp:
+            print(resp.read().decode())
+            if status := resp.getheader("X-Claude-Status"):
+                # Visual indicator
+                icons = {
+                    "off": "⚫",
+                    "red": "🔴",
+                    "yellow": "🟡",
+                    "green": "🟢",
+                    "thinking": "🟡💭",
+                }
+                print(f"  {icons.get(status, '❓')}  State: {status}")
+    except Exception as e:
+        print(f"❌ Cannot reach traffic light widget (port {PORT})")
+        print(f"   Start it first: python3 ~/.claude/traffic-light/widget.py &")
+        sys.exit(1)
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        print("Valid commands: green | yellow | red | thinking | off | status | quit")
+        sys.exit(0)
+
+    command = sys.argv[1].lower()
+    valid = {"green", "yellow", "red", "thinking", "off", "status", "ping", "quit"}
+    if command not in valid:
+        print(f"❌ Unknown command: {command}")
+        print(f"   Valid: {', '.join(sorted(valid))}")
+        sys.exit(1)
+
+    send(command)
+
+
+if __name__ == "__main__":
+    main()
